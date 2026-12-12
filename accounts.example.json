@@ -1,0 +1,23 @@
+{
+  "antigravityDir": "D:\\软件\\Antigravity",
+  "ollamaUrl": "http://127.0.0.1:11434/api/generate",
+  "ollamaModel": "qwen3.5:4b",
+  "accounts": [
+    {
+      "id": "acc1",
+      "email": "account1@gmail.com",
+      "title": "主号",
+      "tag": "香港",
+      "node": "香港",
+      "userDataDir": ""
+    },
+    {
+      "id": "acc2",
+      "email": "account2@gmail.com",
+      "title": "副号",
+      "tag": "美国",
+      "node": "美国",
+      "userDataDir": "D:\\软件\\Antigravity\\profile-acc2"
+    }
+  ]
+}
