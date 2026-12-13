@@ -288,12 +288,18 @@ ${MARKER_START}
             try { await fetchCurrentQuotaFromLs(); } catch {}
             const exe = process.execPath;
             const acc = CFG.accounts.find((a) => a.id === targetId);
-            const args = acc && acc.userDataDir
-                ? \`"\${exe}" --user-data-dir="\${acc.userDataDir}"\`
-                : \`"\${exe}"\`;
-            const cmd = \`timeout /t 2 /nobreak >nul & start "" \${args}\`;
-            spawn('cmd.exe', ['/c', cmd], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
-            setTimeout(() => { electron_1.app.quit(); }, 300);
+            const esc = (s) => String(s).replace(/'/g, "''");
+            const startCmd = acc && acc.userDataDir
+                ? \`Start-Process -FilePath '\${esc(exe)}' -ArgumentList '--user-data-dir=\${esc(acc.userDataDir)}'\`
+                : \`Start-Process -FilePath '\${esc(exe)}'\`;
+            const psCmd = \`Start-Sleep -Milliseconds 1200; for ($i=0; $i -lt 15; $i++) { if (-not (Get-Process Antigravity -ErrorAction SilentlyContinue)) { break }; Start-Sleep -Milliseconds 350 }; \${startCmd}\`;
+            const encoded = Buffer.from(psCmd, 'utf16le').toString('base64');
+            spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-EncodedCommand', encoded], {
+                detached: true,
+                stdio: 'ignore',
+                windowsHide: true,
+            }).unref();
+            setTimeout(() => { electron_1.app.exit(0); }, 250);
             return { ok: true };
         });
     } catch {}
