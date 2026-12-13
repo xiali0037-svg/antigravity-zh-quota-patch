@@ -1,34 +1,24 @@
-# Antigravity 思考块汉化 & 双号额度看板补丁
+# Antigravity 思考汉化 & 多账号额度切号小工具
 
-给 Google Antigravity 桌面客户端打入两个本地增强补丁（均整合在 `patch.js` 中，可按需独立开关）：
+给 Google Antigravity 桌面端直接加两个实用小功能（都在同一个补丁里，可按需开关）：
 
-1. **思考块本地模型翻译**：自动识别展开的英文思考摘要（`已思考 Xs` / `Thought for Xs`），通过本机或局域网模型接口实时译为简体中文并隐藏英文原文，不消耗云端 API 额度（支持关闭）。
-2. **双号额度看板 & 一键切号**：在输入框底部工具栏嵌入 `🐱 双号` 按钮，直连本机 `language_server` 的 `RetrieveUserQuotaSummary` 接口展示 `Gemini / Claude/GPT` 的周限与 5H 限额及具体重置时间（`月/日 HH:MM`），非当前账号自动读取本地快照并支持一键重启切号（带节点核对提示）。
+1. **思考块自动翻成中文**：某些模型展开“已思考 Xs”后里面全是英文，这个补丁会调用你本机的免费小模型（Ollama 或 LM Studio 等）自动翻成中文，隐藏英文原文，**不花云端额度**。
+2. **多账号额度同屏看 + 一键切号**：在聊天输入框下方加一个 `🐱 额度` 按钮，支持配置**任意多个账号**——当前账号实时看 Gemini / Claude 的周限、5 小时限额和具体重置时间，其余账号自动保留上次快照；想换号时点一下按钮就能自动重启切过去，还会顺手提醒你核对代理节点。
 
-## 依赖
+## 准备条件
 
-- Node.js 18+
-- **可选（开启思考块翻译时）**：任意本地模型服务，支持：
-  - **Ollama**（默认 `http://127.0.0.1:11434/api/generate`，推荐 `qwen3.5:4b` 或 `qwen2.5:7b`）
-  - **OpenAI 兼容接口**（如 LM Studio / vLLM，填写 `http://127.0.0.1:1234/v1/chat/completions` 即可）
+- **Node.js 18+**（用来打包补丁）
+- **本地模型（可选）**：如果想开思考块翻译，本机装个 Ollama（推荐拉一个 `qwen3.5:4b` 或 `qwen2.5:7b`）或者任意 OpenAI 兼容接口（LM Studio / vLLM 等）就行；只想要多账号额度切号的话，把配置里的 `enableThoughtTranslate` 改成 `false` 就能直接用，不需要本地模型。
 
-## 使用方法
+## 怎么用（三步搞定）
 
-1. 复制 `accounts.example.json` 为 `accounts.json`，填入自己的 Antigravity 路径、模型配置与账号信息（`accounts.json` 已加入 `.gitignore`，不会提交到 Git）：
-   - 如只需双号额度看板、不需要本地翻译，把 `"enableThoughtTranslate"` 设为 `false` 即可。
-   - 如使用其他本地模型，修改 `"apiUrl"` 与 `"model"` 即可（`patch.js` 打包时会自动检测本机 Ollama 模型是否就绪）。
-2. 生成补丁包（每次客户端更新后重跑一遍即可）：
+1. **改配置**：把 `accounts.example.json` 复制一份改名叫 `accounts.json`（已被 `.gitignore` 忽略，不用担心泄露邮箱），填上你的 Antigravity 安装路径和想管理的账号列表（想管几个号就往 `accounts` 数组里写几个，每个副号填个独立的 `userDataDir` 文件夹路径，切过去登一次就会一直记住登录状态）。
+2. **生成补丁**：在当前目录打开终端运行（以后客户端更新了再跑一次就行）：
    ```powershell
    node patch.js
    ```
-3. 关闭客户端并应用补丁（自动备份原版 `app.asar.bak` 并重启）：
-   ```powershell
-   .\apply.bat
-   ```
-4. 如需还原原版，运行：
-   ```powershell
-   .\restore.bat
-   ```
+3. **生效**：双击运行 `apply.bat`（会自动关掉客户端、备份原版 `app.asar.bak`、换上新包并重新打开）。
+   - 想退回原版随时双击 `restore.bat`。
 
 ## License
 

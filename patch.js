@@ -463,13 +463,13 @@ try {
 
             const pill = document.createElement('button');
             pill.type = 'button';
-            pill.innerHTML = '<span style="font-size:11px;">🐱</span><span>双号</span>';
+            pill.innerHTML = '<span style="font-size:11px;">🐱</span><span>额度</span>';
             pill.style.cssText = 'background:rgba(255,255,255,0.06);color:#d1d5db;border:1px solid rgba(255,255,255,0.12);border-radius:999px;padding:2px 9px;height:22px;font-size:11.5px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;transition:all .15s;';
             pill.onmouseenter = () => { pill.style.background = 'rgba(139,92,246,0.22)'; pill.style.borderColor = 'rgba(167,139,250,0.5)'; pill.style.color = '#fff'; };
             pill.onmouseleave = () => { pill.style.background = 'rgba(255,255,255,0.06)'; pill.style.borderColor = 'rgba(255,255,255,0.12)'; pill.style.color = '#d1d5db'; };
 
             const panel = document.createElement('div');
-            panel.style.cssText = 'display:none;position:fixed;width:340px;background:#16161b;border:1px solid rgba(255,255,255,0.12);border-radius:12px;padding:12px;box-shadow:0 18px 42px rgba(0,0,0,0.75);z-index:999999;';
+            panel.style.cssText = 'display:none;position:fixed;width:340px;max-height:72vh;overflow-y:auto;background:#16161b;border:1px solid rgba(255,255,255,0.12);border-radius:12px;padding:12px;box-shadow:0 18px 42px rgba(0,0,0,0.75);z-index:999999;';
 
             root.appendChild(pill);
             document.body.appendChild(panel);
@@ -557,7 +557,7 @@ try {
 
                     const header = document.createElement('div');
                     header.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;';
-                    header.innerHTML = '<span style="font-weight:600;font-size:12.5px;color:#f3f4f6;">双号额度</span>';
+                    header.innerHTML = '<span style="font-weight:600;font-size:12.5px;color:#f3f4f6;">多账号额度</span>';
                     const refBtn = document.createElement('button');
                     refBtn.textContent = '↻ 刷新';
                     refBtn.style.cssText = 'background:transparent;color:#9ca3af;border:1px solid rgba(255,255,255,0.1);border-radius:5px;padding:2px 7px;cursor:pointer;font-size:11px;';
