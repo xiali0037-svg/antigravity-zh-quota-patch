@@ -1,7 +1,9 @@
 {
   "antigravityDir": "D:\\软件\\Antigravity",
-  "ollamaUrl": "http://127.0.0.1:11434/api/generate",
-  "ollamaModel": "qwen3.5:4b",
+  "enableThoughtTranslate": true,
+  "apiUrl": "http://127.0.0.1:11434/api/generate",
+  "model": "qwen3.5:4b",
+  "apiKey": "",
   "accounts": [
     {
       "id": "acc1",

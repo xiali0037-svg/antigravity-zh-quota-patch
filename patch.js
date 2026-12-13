@@ -16,6 +16,33 @@ const bakAsar = path.join(resDir, "app.asar.bak");
 const patchedAsar = path.join(resDir, "app.asar.patched");
 const workDir = path.join(ROOT, ".tmp_asar_work");
 
+const enableThoughtTranslate = cfg.enableThoughtTranslate !== false;
+const apiUrl = cfg.apiUrl || cfg.ollamaUrl || "http://127.0.0.1:11434/api/generate";
+const modelName = cfg.model || cfg.ollamaModel || "qwen3.5:4b";
+const apiKey = cfg.apiKey || "";
+
+function checkLocalModelSync() {
+  if (!enableThoughtTranslate) return;
+  try {
+    const u = new URL(apiUrl);
+    if (u.port === "11434" && (u.hostname === "127.0.0.1" || u.hostname === "localhost")) {
+      const out = execSync(
+        `node -e "const http=require('http');const req=http.get('${u.origin}/api/tags',{timeout:2000},r=>{let d='';r.on('data',c=>d+=c);r.on('end',()=>{try{const j=JSON.parse(d);const ok=(j.models||[]).some(m=>m.name==='${modelName}'||m.name.startsWith('${modelName}:'));console.log(ok?'OK':'MISSING')}catch{console.log('ERR')}})});req.on('error',()=>console.log('DOWN'));req.on('timeout',()=>{req.destroy();console.log('DOWN')})"`,
+        { encoding: "utf8", timeout: 4000 }
+      ).trim();
+      if (out === "MISSING") {
+        console.warn(`[Tip] Local Ollama is running, but model "${modelName}" was not found. Run: ollama pull ${modelName}`);
+      } else if (out === "DOWN") {
+        console.warn(`[Tip] Could not reach Ollama at ${u.origin}. Make sure Ollama is running before using thought translation.`);
+      } else if (out === "OK") {
+        console.log(`[Check] Ollama model "${modelName}" is ready.`);
+      }
+    }
+  } catch {}
+}
+
+checkLocalModelSync();
+
 if (!fs.existsSync(origAsar)) {
   console.error("app.asar not found:", origAsar);
   process.exit(1);
@@ -31,7 +58,7 @@ if (fs.existsSync(workDir)) {
 }
 
 console.log("Extracting app.asar...");
-execSync(`npx --yes @electron/asar extract "${bakAsar}" "${workDir}"`, {
+execSync(`npx --yes @electron/asar extract "${origAsar}" "${workDir}"`, {
   stdio: "inherit",
 });
 
@@ -62,8 +89,10 @@ ${MARKER_START}
         const { spawn } = require('child_process');
 
         const CFG = ${JSON.stringify({
-          ollamaUrl: cfg.ollamaUrl || "http://127.0.0.1:11434/api/generate",
-          ollamaModel: cfg.ollamaModel || "qwen3.5:4b",
+          enableThoughtTranslate,
+          apiUrl,
+          model: modelName,
+          apiKey,
           accounts: cfg.accounts || [],
         })};
 
@@ -71,15 +100,23 @@ ${MARKER_START}
         const queue = [];
         let running = false;
 
-        function callOllama(text) {
+        function callTranslateApi(text) {
             const prompt = '请把下面这段英文AI思考摘要直接翻译成自然流畅的简体中文。只输出中文译文，不要加任何解释、引号或前后缀；保留代码、路径、文件名和英文专有名词：\\n\\n' + text;
-            const payload = JSON.stringify({ model: CFG.ollamaModel, prompt, stream: false, think: false, options: { temperature: 0.1 } });
-            const u = new URL(CFG.ollamaUrl);
+            const isOpenAI = /\\/chat\\/completions/i.test(CFG.apiUrl);
+            const payload = isOpenAI
+                ? JSON.stringify({ model: CFG.model, messages: [{ role: 'user', content: prompt }], temperature: 0.1 })
+                : JSON.stringify({ model: CFG.model, prompt, stream: false, think: false, options: { temperature: 0.1 } });
+            const u = new URL(CFG.apiUrl);
             const mod = u.protocol === 'https:' ? https : http;
+            const headers = {
+                'Content-Type': 'application/json; charset=utf-8',
+                'Content-Length': Buffer.byteLength(payload, 'utf8'),
+            };
+            if (CFG.apiKey) headers['Authorization'] = 'Bearer ' + CFG.apiKey;
             return new Promise((resolve, reject) => {
-                const req = mod.request(CFG.ollamaUrl, {
+                const req = mod.request(CFG.apiUrl, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': Buffer.byteLength(payload, 'utf8') },
+                    headers,
                     timeout: 25000,
                 }, (res) => {
                     let data = '';
@@ -88,7 +125,10 @@ ${MARKER_START}
                     res.on('end', () => {
                         try {
                             const j = JSON.parse(data);
-                            if (j && typeof j.response === 'string' && j.response.trim()) resolve(j.response.trim());
+                            const out = isOpenAI
+                                ? (j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content)
+                                : (j && j.response);
+                            if (typeof out === 'string' && out.trim()) resolve(out.trim());
                             else reject(new Error('Empty response'));
                         } catch (e) { reject(e); }
                     });
@@ -108,7 +148,7 @@ ${MARKER_START}
                 try {
                     if (cache.has(item.text)) item.resolve(cache.get(item.text));
                     else {
-                        const out = await callOllama(item.text);
+                        const out = await callTranslateApi(item.text);
                         cache.set(item.text, out);
                         item.resolve(out);
                     }
@@ -410,8 +450,10 @@ try {
             }
             setInterval(scanThoughts, 1500);
         }
-        if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', startObserver, { once: true });
-        else startObserver();
+        if (${enableThoughtTranslate ? "true" : "false"}) {
+            if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', startObserver, { once: true });
+            else startObserver();
+        }
 
         function installQuotaPill() {
             if (window.innerWidth < 400 || document.getElementById('qq-quota-root')) return;
