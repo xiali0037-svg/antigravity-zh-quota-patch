@@ -1,4 +1,5 @@
 node_modules/
 accounts.json
 *.log
+*.ics
 .tmp_asar_work/

@@ -290,8 +290,8 @@ ${MARKER_START}
             const acc = CFG.accounts.find((a) => a.id === targetId);
             const esc = (s) => String(s).replace(/'/g, "''");
             const startCmd = acc && acc.userDataDir
-                ? \`Start-Process -FilePath '\${esc(exe)}' -ArgumentList '--user-data-dir=\${esc(acc.userDataDir)}'\`
-                : \`Start-Process -FilePath '\${esc(exe)}'\`;
+                ? \`Start-Process -FilePath '\${esc(exe)}' -ArgumentList '--remote-debugging-port=0','--user-data-dir=\${esc(acc.userDataDir)}'\`
+                : \`Start-Process -FilePath '\${esc(exe)}' -ArgumentList '--remote-debugging-port=0'\`;
             const psCmd = \`Start-Sleep -Milliseconds 1200; for ($i=0; $i -lt 15; $i++) { if (-not (Get-Process Antigravity -ErrorAction SilentlyContinue)) { break }; Start-Sleep -Milliseconds 350 }; \${startCmd}\`;
             const encoded = Buffer.from(psCmd, 'utf16le').toString('base64');
             spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-EncodedCommand', encoded], {
@@ -343,7 +343,7 @@ try {
         }
         function findThoughtContainerFromTrigger(el) {
             let cur = el;
-            for (let depth = 0; depth < 5 && cur; depth++) {
+            for (let depth = 0; depth < 8 && cur; depth++) {
                 const ctrlId = cur.getAttribute && cur.getAttribute('aria-controls');
                 if (ctrlId) {
                     const byId = document.getElementById(ctrlId);
@@ -679,8 +679,12 @@ fs.writeFileSync(mainFile, stripOldPatch(fs.readFileSync(mainFile, "utf8")) + ma
 fs.writeFileSync(preloadFile, stripOldPatch(fs.readFileSync(preloadFile, "utf8")) + preloadPatch, "utf8");
 
 console.log("Packing app.asar.patched...");
-execSync(`npx --yes @electron/asar pack "${workDir}" "${patchedAsar}" --unpack "*.node"`, {
+execSync(`npx --yes @electron/asar pack "${workDir}" "${patchedAsar}" --unpack "{*.node,icon.ico}" --unpack-dir "node_modules/chrome-devtools-mcp"`, {
   stdio: "inherit",
 });
+const patchedUnpacked = patchedAsar + ".unpacked";
+if (fs.existsSync(patchedUnpacked)) {
+  fs.rmSync(patchedUnpacked, { recursive: true, force: true });
+}
 fs.rmSync(workDir, { recursive: true, force: true });
 console.log("All done! Run apply.bat to activate:", patchedAsar);
